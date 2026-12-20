@@ -1,7 +1,7 @@
--- CheatMenu - Clean Entry Point
+-- CheatMenu - Clean Client Entry Point
 -- Uses FMenu-style import-based module loading
 
-print("[CheatMenu] Starting clean entry point...")
+print("[CheatMenu] Starting clean client entry point...")
 
 -- ========== Load Import System ==========
 local ImportSystem = require(script.Parent:FindFirstChild("ImportSystem"))
