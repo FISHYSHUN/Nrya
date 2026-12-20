@@ -1,7 +1,8 @@
 -- CheatMenu Framework - Main Entry Point
 -- This script initializes and manages the entire cheat menu system
 
-local FrameworkDir = getgenv().FrameworkDir or script.Parent
+getgenv().FrameworkDir = script.Parent
+local FrameworkDir = getgenv().FrameworkDir
 if not FrameworkDir then
 	warn("[CheatMenu] No FrameworkDir available")
 	return
