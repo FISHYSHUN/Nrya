@@ -21,47 +21,112 @@ local function showPanel()
     gui.Name = "NryaMenu"
     gui.ResetOnSpawn = false
     local frame = Instance.new("Frame")
-    frame.Size = UDim2.fromOffset(280, 342)
-    frame.Position = UDim2.new(0.5, -140, 0.5, -171)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Size = UDim2.new(1, -24, 1, -24)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
     frame.BackgroundColor3 = Color3.fromRGB(19, 23, 34)
     frame.BorderSizePixel = 0
     frame.Parent = gui
-    local function row(class, y, label)
+    local sizeLimit = Instance.new("UISizeConstraint")
+    sizeLimit.MaxSize = Vector2.new(320, 414)
+    sizeLimit.Parent = frame
+    local function row(class, container, position, label)
         local item = Instance.new(class)
-        item.Size = UDim2.fromOffset(252, 29)
-        item.Position = UDim2.fromOffset(14, y)
+        item.Size = UDim2.new(1, 0, 0, 29)
+        item.Position = position
         item.BackgroundColor3 = Color3.fromRGB(35, 43, 60)
         item.BorderSizePixel = 0
         item.TextColor3 = Color3.fromRGB(225, 235, 255)
         item.TextSize = 15
         item.Text = label
-        item.Parent = frame
+        item.Parent = container
         return item
     end
-    local title = row("TextButton", 10, "Nrya     /     Modules                 ×")
-    title.Activated:Connect(function() gui.Enabled = false end)
-    local status = row("TextLabel", 302, "Loading modules...")
+    local content = Instance.new("Frame")
+    content.Position = UDim2.fromOffset(14, 10)
+    content.Size = UDim2.new(1, -28, 1, -20)
+    content.BackgroundTransparency = 1
+    content.Parent = frame
+    local title = row("TextButton", content, UDim2.fromOffset(0, 0), "Nrya Modules   ×")
+    local reopen = row("TextButton", gui, UDim2.fromOffset(14, 10), "Open Nrya")
+    reopen.Size = UDim2.fromOffset(110, 29)
+    local function setOpen(open)
+        frame.Visible = open
+        reopen.Visible = not open
+    end
+    setOpen(true)
+    title.Activated:Connect(function() setOpen(false) end)
+    reopen.Activated:Connect(function() setOpen(true) end)
+    local status = row("TextLabel", content, UDim2.new(0, 0, 1, -29), "Loading modules...")
     gui.Parent = parent
     input = game:GetService("UserInputService").InputBegan:Connect(function(key, handled)
-        if not handled and key.KeyCode == Enum.KeyCode.Delete then gui.Enabled = not gui.Enabled end
+        if not handled and key.KeyCode == Enum.KeyCode.Delete then setOpen(not frame.Visible) end
     end)
     return function(modules, failure)
         if failure then
-            status.Position = UDim2.fromOffset(14, 50)
-            status.Size = UDim2.fromOffset(252, 270)
+            status.Position = UDim2.fromOffset(0, 36)
+            status.Size = UDim2.new(1, 0, 1, -36)
             status.TextWrapped = true
             status.Text = tostring(failure)
             return
         end
+
+        local search = row("TextBox", content, UDim2.fromOffset(0, 36), "")
+        search.PlaceholderText = "Filter modules"
+        search.ClearTextOnFocus = false
+
+        local list = Instance.new("ScrollingFrame")
+        list.Position = UDim2.fromOffset(0, 72)
+        list.Size = UDim2.new(1, 0, 1, -144)
+        list.BackgroundTransparency = 1
+        list.BorderSizePixel = 0
+        list.CanvasSize = UDim2.fromOffset(0, 0)
+        list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        list.ScrollingDirection = Enum.ScrollingDirection.Y
+        list.ScrollBarThickness = 5
+        list.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+        list.Parent = content
+        local layout = Instance.new("UIListLayout")
+        layout.Padding = UDim.new(0, 4)
+        layout.SortOrder = Enum.SortOrder.LayoutOrder
+        layout.Parent = list
+
+        local buttons = {}
+        local empty = row("TextLabel", list, UDim2.fromOffset(0, 0), "No matching modules")
+        local function refresh()
+            local query = search.Text:lower():match("^%s*(.-)%s*$")
+            local visible, enabled = 0, 0
+            for _, name in ipairs(names) do
+                local feature = modules[name]
+                local button = buttons[name]
+                button.Visible = name:lower():find(query, 1, true) ~= nil
+                button.Text = name .. (feature.enabled and "    ON" or "    OFF")
+                if button.Visible then visible = visible + 1 end
+                if feature.enabled then enabled = enabled + 1 end
+            end
+            empty.Visible = visible == 0
+            status.Text = string.format("%d shown  /  %d enabled  /  DEL", visible, enabled)
+        end
         for i, name in ipairs(names) do
             local feature = modules[name]
-            local button = row("TextButton", 46 + (i - 1) * 32, name .. "    OFF")
+            local button = row("TextButton", list, UDim2.fromOffset(0, 0), "")
+            button.LayoutOrder = i
+            buttons[name] = button
             button.Activated:Connect(function()
                 feature.enabled = not feature.enabled
-                button.Text = name .. (feature.enabled and "    ON" or "    OFF")
+                refresh()
             end)
         end
-        status.Text = "8 loaded    /    Del to toggle"
+        search:GetPropertyChangedSignal("Text"):Connect(function()
+            list.CanvasPosition = Vector2.new(0, 0)
+            refresh()
+        end)
+        local reset = row("TextButton", content, UDim2.new(0, 0, 1, -65), "Disable All Modules")
+        reset.Activated:Connect(function()
+            for _, name in ipairs(names) do modules[name].enabled = false end
+            refresh()
+        end)
+        refresh()
     end
 end
 
