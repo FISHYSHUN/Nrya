@@ -3,6 +3,62 @@ local M = { modules = {} }
 local names = { "Player", "Aim", "ESP", "Combat", "Movement", "Positioning", "Inventory", "World" }
 local root = script and script.Parent and script.Parent:FindFirstChild("Framework")
 local running = false
+local source = "https://raw.githubusercontent.com/FISHYSHUN/Nrya/cf1473bc6339e207ce7513341fed0351933dcda7/"
+local online = false
+local gui, input
+
+local function showPanel()
+    if not game then return end
+    local player = assert(game:GetService("Players").LocalPlayer, "Run on the client")
+    local parent = assert(player:WaitForChild("PlayerGui", 10), "PlayerGui unavailable")
+    if gui then gui:Destroy() end
+    gui = Instance.new("ScreenGui")
+    gui.Name = "NryaMenu"
+    gui.ResetOnSpawn = false
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.fromOffset(280, 342)
+    frame.Position = UDim2.new(0.5, -140, 0.5, -171)
+    frame.BackgroundColor3 = Color3.fromRGB(19, 23, 34)
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    local function row(class, y, label)
+        local item = Instance.new(class)
+        item.Size = UDim2.fromOffset(252, 29)
+        item.Position = UDim2.fromOffset(14, y)
+        item.BackgroundColor3 = Color3.fromRGB(35, 43, 60)
+        item.BorderSizePixel = 0
+        item.TextColor3 = Color3.fromRGB(225, 235, 255)
+        item.TextSize = 15
+        item.Text = label
+        item.Parent = frame
+        return item
+    end
+    local title = row("TextButton", 10, "Nrya     /     Modules                 ×")
+    title.Activated:Connect(function() gui.Enabled = false end)
+    local status = row("TextLabel", 302, "Loading modules...")
+    gui.Parent = parent
+    return function(modules, failure)
+        if failure then
+            status.Position = UDim2.fromOffset(14, 50)
+            status.Size = UDim2.fromOffset(252, 270)
+            status.TextWrapped = true
+            status.Text = tostring(failure)
+            return
+        end
+        for i, name in ipairs(names) do
+            local feature = modules[name]
+            local button = row("TextButton", 46 + (i - 1) * 32, name .. "    OFF")
+            button.Activated:Connect(function()
+                feature.enabled = not feature.enabled
+                button.Text = name .. (feature.enabled and "    ON" or "    OFF")
+            end)
+        end
+        status.Text = "8 loaded    /    Insert to toggle"
+        input = game:GetService("UserInputService").InputBegan:Connect(function(key, handled)
+            if not handled and key.KeyCode == Enum.KeyCode.Insert then gui.Enabled = not gui.Enabled end
+        end)
+    end
+end
 
 local function readModule(path)
     if root then
@@ -13,6 +69,10 @@ local function readModule(path)
         return require(node)
     end
     local file = "Framework/" .. path .. ".lua"
+    if online then
+        local body = game:HttpGet(source .. file)
+        return assert(loadstring(body, "@" .. file))()
+    end
     if readfile and loadstring then
         return assert(loadstring(readfile(file), "@" .. file))()
     end
@@ -30,6 +90,9 @@ local function copyDefaults(data)
 end
 
 local function initialize()
+    if not root and game and loadstring then
+        online = not readfile or not pcall(readfile, "Framework/core/engine.lua")
+    end
     local engine = readModule("core/engine").new()
     local connector = readModule("core/connector").new()
     engine.connector = connector
@@ -56,9 +119,18 @@ function M.run()
     if M.modules.engine then return M end
     assert(not running, "Recursive loader startup")
     running = true
-    local ok, result = pcall(initialize)
+    local display
+    local ok, result = pcall(function()
+        display = showPanel()
+        local modules = initialize()
+        if display then display(modules) end
+        return modules
+    end)
     running = false
-    if not ok then error("[CheatMenu] " .. tostring(result), 2) end
+    if not ok then
+        if display then display(nil, result) end
+        error("[CheatMenu] " .. tostring(result), 2)
+    end
     for name, value in pairs(result) do M.modules[name] = value end
     return M
 end
@@ -69,6 +141,8 @@ function M.getModule(name) return M.modules[name] end
 function M.isLoaded(name) return M.modules[name] ~= nil end
 
 function M.Destroy()
+    if input then input:Disconnect() input = nil end
+    if gui then gui:Destroy() gui = nil end
     local engine = M.modules.engine
     if not engine then return end
     for i = #names, 1, -1 do
@@ -80,4 +154,10 @@ function M.Destroy()
     for name in pairs(M.modules) do M.modules[name] = nil end
 end
 
-return M
+local env = getgenv and getgenv()
+if env then
+    local old = env.CheatMenu
+    if type(old) == "table" and type(old.Destroy) == "function" then old.Destroy() end
+    env.CheatMenu = M
+end
+return M.run()
