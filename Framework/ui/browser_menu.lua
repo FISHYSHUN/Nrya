@@ -153,7 +153,7 @@ function BrowserMenu:CreateSearchBar()
     input.Size = UDim2.new(1, -20, 0, 50)
     input.Position = UDim2.new(0, 10, 0, 10)
     input.BackgroundColor3 = 0
-    input.PlaceholderText = "Search the web... (e.g., 'roblox cheats', 'lua frameworks')
+    input.PlaceholderText = "Search the web... (e.g., 'roblox cheats', 'lua frameworks')"
     input.TextColor3 = CONFIG.textColor
     input.Font = Enum.Font.Gotham
     input.FontSize = Enum.FontSize.Size_18
@@ -443,7 +443,7 @@ end
 
 function BrowserMenu:SetSize(width, height)
     local newWidth = math.max(CONFIG.minSize.width, math.min(CONFIG.maxSize.width, width))
-    local newHeight = math.max(CONFIG.minSize.height, math.min(CONFIG.maxSize.height, height)
+    local newHeight = math.max(CONFIG.minSize.height, math.min(CONFIG.maxSize.height, height)) 
     self.container.Size = UDim2.new(0, newWidth, 0, newHeight)
 end
 
