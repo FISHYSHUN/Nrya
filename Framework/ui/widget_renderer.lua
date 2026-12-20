@@ -207,6 +207,37 @@ local function updateAnimation(deltaTime)
 	end
 end
 
+-- Set widget hover state
+local function setWidgetHover(widget, isHovered)
+	if not WidgetHoverState[widget] then
+		WidgetHoverState[widget] = {
+			type = "scale",
+			duration = 0.15,
+			playing = true
+		}
+	else
+		WidgetHoverState[widget].startTime = time()
+	end
+end
+
+-- Play sound effect for widget interaction
+local function playSoundEffect(widget, soundType)
+	if not SoundPlaybackState[widget] then
+		SoundPlaybackState[widget] = {
+			soundType = soundType,
+			duration = 0.05,
+			playing = true
+		}
+	else
+		SoundPlaybackState[widget].startTime = time()
+	end
+end
+
+-- Add widget as child
+local function addChild(widget, child)
+	widget.children[#widget.children + 1] = child
+end
+
 -- Render a widget tree recursively
 local function renderWidget(widget, renderLevel, deltaTime)
 	if not widget.visible then

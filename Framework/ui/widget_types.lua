@@ -125,7 +125,8 @@ local WidgetTypes = {
             type = "label",
             name = name,
             text = text,
-            visible = true
+            visible = true,
+            hovered = false
         }
     end,
     
