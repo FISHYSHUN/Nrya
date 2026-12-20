@@ -1,29 +1,22 @@
 -- CheatMenu - Clean Client Entry Point
--- Uses FMenu-style import-based module loading
+-- FMenu-style import loading
 
 print("[CheatMenu] Starting clean client entry point...")
 
--- ========== Load Import System ==========
-local ImportSystem = require(script.Parent:FindFirstChild("ImportSystem"))
-
--- ========== Create Engine ==========
-local Engine = ImportSystem.createEngine(ImportSystem.importFunction)
-
--- ========== Initialize ==========
-local engine = Engine()
+-- Create and initialize the engine
+local Engine = require(script.Parent:FindFirstChild("main_import"))
+local engine = Engine.createEngine(Engine.importFunction)
 engine:init()
 
--- ========== Load UI Manager ==========
-local UIManager = ImportSystem.createUIManager(engine)
+-- Toggle browser menu
+local UIManager = Engine.createUIManager(engine)
 local uiManager = UIManager(engine)
 uiManager:init(engine)
 
--- ========== Register Browser Menu ==========
 if uiManager.browserMenu then
 	uiManager:ToggleBrowserMenu()
 end
 
--- ========== Main Loop ==========
 print("[CheatMenu] Framework ready!")
-print("[CheatMenu] To toggle browser menu: uiManager:ToggleBrowserMenu()")
-print("[CheatMenu] To get modules: engine:getAllModules()")
+print("[CheatMenu] Toggle browser: uiManager:ToggleBrowserMenu()")
+print("[CheatMenu] Get modules: engine:getAllModules()")
