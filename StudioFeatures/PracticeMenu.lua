@@ -5,14 +5,17 @@ local Tags = game:GetService("CollectionService")
 
 local player = Players.LocalPlayer
 local remote = assert(Storage:WaitForChild("PracticeFeatures", 10), "PracticeFeatures server script is missing")
+local ShotVisualizer = require(assert(Storage:WaitForChild("ShotVisualizer", 10), "ShotVisualizer module is missing"))
+local tracer = ShotVisualizer.new()
+local MAX_PREVIEW_DISTANCE = 150
 local gui = Instance.new("ScreenGui")
 gui.Name = "PracticeMenu"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(260, 298)
-panel.Position = UDim2.new(0, 16, 0.5, -149)
+panel.Size = UDim2.fromOffset(260, 334)
+panel.Position = UDim2.new(0, 16, 0.5, -167)
 panel.BackgroundColor3 = Color3.fromRGB(20, 26, 37)
 panel.Parent = gui
 
@@ -54,6 +57,30 @@ row("TextButton", 154, "Use Equipped Item").Activated:Connect(function() request
 row("TextButton", 226, "Unequip Item").Activated:Connect(function() request("unequip") end)
 row("TextButton", 262, "Reset Practice Score").Activated:Connect(function() request("reset") end)
 
+local showTrace = false
+local traceButton = row("TextButton", 298, "Local Shot Trace Off")
+traceButton.Activated:Connect(function()
+    showTrace = not showTrace
+    traceButton.Text = showTrace and "Local Shot Trace On" or "Local Shot Trace Off"
+    if not showTrace then tracer:clear() end
+end)
+gui.Destroying:Connect(function() tracer:clear() end)
+
+local function previewShot(character, fallbackOrigin, aimPoint)
+    local tool = character:FindFirstChildOfClass("Tool")
+    local muzzle = tool and tool:FindFirstChild("Muzzle", true)
+    local origin = muzzle and muzzle:IsA("Attachment") and muzzle.WorldPosition or fallbackOrigin
+    local direction = aimPoint - origin
+    if direction.Magnitude <= 0.01 then return end
+
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {character}
+    local travel = direction.Unit * MAX_PREVIEW_DISTANCE
+    local result = workspace:Raycast(origin, travel, params)
+    tracer:show(origin, result and result.Position or origin + travel, result ~= nil)
+end
+
 local outlines = {}
 local visible = false
 local outlineButton = row("TextButton", 190, "Practice Outlines Off")
@@ -93,6 +120,7 @@ Input.InputBegan:Connect(function(event, handled)
         local head = character and character:FindFirstChild("Head")
         if not head then return end
         local point = player:GetMouse().Hit.Position
+        if showTrace then previewShot(character, head.Position, point) end
         local delta = point - head.Position
         if delta.Magnitude > 0 then request("shoot", delta.Unit) end
     end
