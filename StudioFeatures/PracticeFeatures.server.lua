@@ -19,7 +19,7 @@ remote.OnServerInvoke = function(player, action, value)
     if type(action) ~= "string" then return end
     local state = sessions[player]
     if not state then
-        state = { hits = 0, equipped = "", medkits = 3, lastCall = -math.huge }
+        state = { hits = 0, shots = 0, equipped = "", medkits = 3, lastCall = -math.huge }
         sessions[player] = state
     end
     local now = os.clock()
@@ -29,7 +29,12 @@ remote.OnServerInvoke = function(player, action, value)
     local character = player.Character
     local head = character and character:FindFirstChild("Head")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if action == "equip" and table.find(items, value) then
+    if action == "reset" then
+        state.hits = 0
+        state.shots = 0
+    elseif action == "unequip" then
+        state.equipped = ""
+    elseif action == "equip" and table.find(items, value) then
         state.equipped = value
     elseif action == "use" and humanoid and humanoid.Health > 0 then
         if state.equipped == "Medkit" and state.medkits > 0 and humanoid.Health < humanoid.MaxHealth then
@@ -39,6 +44,7 @@ remote.OnServerInvoke = function(player, action, value)
     elseif action == "shoot" and head and humanoid and humanoid.Health > 0 and typeof(value) == "Vector3" then
         local magnitude = value.Magnitude
         if magnitude > 0.99 and magnitude < 1.01 then
+            state.shots += 1
             local params = RaycastParams.new()
             params.FilterType = Enum.RaycastFilterType.Exclude
             params.FilterDescendantsInstances = { character }
@@ -56,7 +62,7 @@ remote.OnServerInvoke = function(player, action, value)
     if humanoid then
         humanoid.WalkSpeed = state.equipped == "Sprint Boots" and 22 or 16
     end
-    return { hits = state.hits, equipped = state.equipped, medkits = state.medkits }
+    return { hits = state.hits, shots = state.shots, equipped = state.equipped, medkits = state.medkits }
 end
 
 remote.Parent = Storage

@@ -11,8 +11,8 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(260, 226)
-panel.Position = UDim2.new(0, 16, 0.5, -113)
+panel.Size = UDim2.fromOffset(260, 298)
+panel.Position = UDim2.new(0, 16, 0.5, -149)
 panel.BackgroundColor3 = Color3.fromRGB(20, 26, 37)
 panel.Parent = gui
 
@@ -41,14 +41,18 @@ local function request(action, value)
         return
     end
     if result then
-        status.Text = ("Hits %d   |   Medkits %d"):format(result.hits, result.medkits)
-        equipment.Text = result.equipped ~= "" and result.equipped or "No item equipped"
+        local accuracy = result.shots > 0 and math.floor(100 * result.hits / result.shots + 0.5) or 0
+        status.Text = ("Hits %d / %d   |   %d%%"):format(result.hits, result.shots, accuracy)
+        local equipped = result.equipped ~= "" and result.equipped or "No item equipped"
+        equipment.Text = ("%s   |   Medkits %d"):format(equipped, result.medkits)
     end
 end
 
 row("TextButton", 82, "Equip Medkit").Activated:Connect(function() request("equip", "Medkit") end)
 row("TextButton", 118, "Equip Sprint Boots").Activated:Connect(function() request("equip", "Sprint Boots") end)
 row("TextButton", 154, "Use Equipped Item").Activated:Connect(function() request("use") end)
+row("TextButton", 226, "Unequip Item").Activated:Connect(function() request("unequip") end)
+row("TextButton", 262, "Reset Practice Score").Activated:Connect(function() request("reset") end)
 
 local outlines = {}
 local visible = false
