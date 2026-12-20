@@ -1,12 +1,16 @@
 -- CheatMenu Framework - Main Entry Point
 -- This script initializes and manages the entire cheat menu system
 
+print("[CheatMenu] script.Parent =", tostring(script.Parent))
 getgenv().FrameworkDir = script.Parent
 local FrameworkDir = getgenv().FrameworkDir
 if not FrameworkDir then
 	warn("[CheatMenu] No FrameworkDir available")
 	return
 end
+print("[CheatMenu] FrameworkDir =", tostring(FrameworkDir))
+
+-- Import combined engine (or use separate files)
 local Engine = require(FrameworkDir:FindFirstChild("Engine"))
 local Connector = require(FrameworkDir:FindFirstChild("Connector"))
 

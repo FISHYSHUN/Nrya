@@ -21,7 +21,7 @@ function Engine.new()
 		print("[Engine] Initializing engine...")
 		
 		-- Load connector
-		local connectorScript = script.Parent:FindFirstChild("Connector") or script.Parent:FindFirstChild("Connector", 2)
+		local connectorScript = (script.Parent or nil):FindFirstChild("Connector") or (script.Parent or nil):FindFirstChild("Connector", 2)
 		if connectorScript then
 			local connector = require(connectorScript)
 			self.connector = connector:new()
