@@ -4,13 +4,13 @@ local names = { "Player", "Aim", "ESP", "Combat", "Movement", "Positioning", "In
 local root = script and script.Parent and script.Parent:FindFirstChild("Framework")
 local running = false
 local source = "https://raw.githubusercontent.com/FISHYSHUN/Nrya/cf1473bc6339e207ce7513341fed0351933dcda7/"
-local online = false
 local gui, input
 
 local function showPanel()
     if not game then return end
     local player = assert(game:GetService("Players").LocalPlayer, "Run on the client")
     local parent = assert(player:WaitForChild("PlayerGui", 10), "PlayerGui unavailable")
+    if input then input:Disconnect() end
     if gui then gui:Destroy() end
     gui = Instance.new("ScreenGui")
     gui.Name = "NryaMenu"
@@ -37,6 +37,9 @@ local function showPanel()
     title.Activated:Connect(function() gui.Enabled = false end)
     local status = row("TextLabel", 302, "Loading modules...")
     gui.Parent = parent
+    input = game:GetService("UserInputService").InputBegan:Connect(function(key, handled)
+        if not handled and key.KeyCode == Enum.KeyCode.Delete then gui.Enabled = not gui.Enabled end
+    end)
     return function(modules, failure)
         if failure then
             status.Position = UDim2.fromOffset(14, 50)
@@ -53,10 +56,7 @@ local function showPanel()
                 button.Text = name .. (feature.enabled and "    ON" or "    OFF")
             end)
         end
-        status.Text = "8 loaded    /    Insert to toggle"
-        input = game:GetService("UserInputService").InputBegan:Connect(function(key, handled)
-            if not handled and key.KeyCode == Enum.KeyCode.Insert then gui.Enabled = not gui.Enabled end
-        end)
+        status.Text = "8 loaded    /    Del to toggle"
     end
 end
 
@@ -69,12 +69,19 @@ local function readModule(path)
         return require(node)
     end
     local file = "Framework/" .. path .. ".lua"
-    if online then
-        local body = game:HttpGet(source .. file)
+    if loadstring and (readfile or game) then
+        local body
+        if readfile then
+            local ok, data = pcall(readfile, file)
+            if ok and type(data) == "string" and data:find("%S") then body = data end
+        end
+        if not body and game then
+            local ok, data = pcall(function() return game:HttpGet(source .. file) end)
+            if not ok then error(file .. ": " .. tostring(data)) end
+            body = data
+        end
+        assert(type(body) == "string" and body:find("%S"), "Missing or empty source: " .. file)
         return assert(loadstring(body, "@" .. file))()
-    end
-    if readfile and loadstring then
-        return assert(loadstring(readfile(file), "@" .. file))()
     end
     assert(loadfile, "Expected a sibling Framework folder or local file access")
     return assert(loadfile(file))()
@@ -90,9 +97,6 @@ local function copyDefaults(data)
 end
 
 local function initialize()
-    if not root and game and loadstring then
-        online = not readfile or not pcall(readfile, "Framework/core/engine.lua")
-    end
     local engine = readModule("core/engine").new()
     local connector = readModule("core/connector").new()
     engine.connector = connector
