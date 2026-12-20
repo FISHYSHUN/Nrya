@@ -9,109 +9,218 @@ local names = { "Player", "Aim", "ESP", "Combat", "Movement", "Positioning", "In
 local root = script and script.Parent and script.Parent:FindFirstChild("Framework")
 local running = false
 local source = "https://raw.githubusercontent.com/FISHYSHUN/Nrya/cf1473bc6339e207ce7513341fed0351933dcda7/"
-local gui, input
+local gui
+local connections = {}
+
+local function destroyPanel()
+    for _, connection in ipairs(connections) do connection:Disconnect() end
+    connections = {}
+    if gui then gui:Destroy() gui = nil end
+end
 
 local function showPanel()
     if not game then return end
     local player = assert(game:GetService("Players").LocalPlayer, "Run on the client")
     local parent = assert(player:WaitForChild("PlayerGui", 10), "PlayerGui unavailable")
-    if input then input:Disconnect() end
-    if gui then gui:Destroy() end
+    destroyPanel()
+    local inputService = game:GetService("UserInputService")
+    local palette = {
+        background = Color3.fromRGB(19, 21, 26),
+        surface = Color3.fromRGB(31, 34, 41),
+        stroke = Color3.fromRGB(54, 59, 70),
+        text = Color3.fromRGB(241, 244, 249),
+        muted = Color3.fromRGB(170, 180, 197),
+        accent = Color3.fromRGB(147, 227, 194),
+        accentInk = Color3.fromRGB(17, 51, 41),
+    }
+    local function round(object, radius)
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, radius)
+        corner.Parent = object
+    end
     gui = Instance.new("ScreenGui")
     gui.Name = "NryaMenu"
     gui.ResetOnSpawn = false
+    local bounds = Instance.new("Frame")
+    bounds.Size = UDim2.fromScale(1, 1)
+    bounds.BackgroundTransparency = 1
+    bounds.Parent = gui
     local frame = Instance.new("Frame")
     frame.AnchorPoint = Vector2.new(0.5, 0.5)
     frame.Size = UDim2.new(1, -24, 1, -24)
     frame.Position = UDim2.fromScale(0.5, 0.5)
-    frame.BackgroundColor3 = Color3.fromRGB(19, 23, 34)
+    frame.BackgroundColor3 = palette.background
     frame.BorderSizePixel = 0
-    frame.Parent = gui
+    frame.Parent = bounds
+    round(frame, 16)
+    local border = Instance.new("UIStroke")
+    border.Color = palette.stroke
+    border.Parent = frame
     local sizeLimit = Instance.new("UISizeConstraint")
-    sizeLimit.MaxSize = Vector2.new(320, 414)
+    sizeLimit.MaxSize = Vector2.new(374, 510)
     sizeLimit.Parent = frame
     local function row(class, container, position, label)
         local item = Instance.new(class)
         item.Size = UDim2.new(1, 0, 0, 29)
         item.Position = position
-        item.BackgroundColor3 = Color3.fromRGB(35, 43, 60)
+        item.BackgroundColor3 = palette.surface
         item.BorderSizePixel = 0
-        item.TextColor3 = Color3.fromRGB(225, 235, 255)
-        item.TextSize = 15
+        item.TextColor3 = palette.text
+        item.TextSize = 14
+        item.Font = Enum.Font.Gotham
         item.Text = label
         item.Parent = container
+        round(item, 8)
         return item
+    end
+    local function leftAlign(text, padding)
+        text.TextXAlignment = Enum.TextXAlignment.Left
+        local inset = Instance.new("UIPadding")
+        inset.PaddingLeft = UDim.new(0, padding)
+        inset.PaddingRight = UDim.new(0, padding)
+        inset.Parent = text
     end
     local content = Instance.new("Frame")
     content.Position = UDim2.fromOffset(14, 10)
     content.Size = UDim2.new(1, -28, 1, -20)
     content.BackgroundTransparency = 1
     content.Parent = frame
-    local title = row("TextButton", content, UDim2.fromOffset(0, 0), "Nrya Modules   ×")
-    local reopen = row("TextButton", gui, UDim2.fromOffset(14, 10), "Open Nrya")
+    local title = row("TextLabel", content, UDim2.fromOffset(0, 0), "Nrya")
+    title.Size = UDim2.new(1, -44, 0, 42)
+    title.BackgroundTransparency = 1
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 25
+    title.Active = true
+    local close = row("TextButton", content, UDim2.new(1, -34, 0, 5), "×")
+    close.Size = UDim2.fromOffset(34, 32)
+    close.TextSize = 22
+    local reopen = row("TextButton", bounds, UDim2.fromOffset(14, 10), "Open Nrya")
     reopen.Size = UDim2.fromOffset(110, 29)
+    reopen.BackgroundColor3 = palette.accent
+    reopen.TextColor3 = palette.accentInk
+    local drag, startPointer, startCenter
     local function setOpen(open)
         frame.Visible = open
         reopen.Visible = not open
+        if not open then drag = nil end
     end
+    local function keepOnScreen(center)
+        local half = frame.AbsoluteSize / 2
+        local area = bounds.AbsoluteSize
+        local x = math.clamp(center.X, half.X, math.max(half.X, area.X - half.X))
+        local y = math.clamp(center.Y, half.Y, math.max(half.Y, area.Y - half.Y))
+        frame.Position = UDim2.fromOffset(x, y)
+    end
+    local function centerInBounds()
+        return frame.AbsolutePosition - bounds.AbsolutePosition + frame.AbsoluteSize / 2
+    end
+    title.InputBegan:Connect(function(event)
+        local kind = event.UserInputType
+        if drag or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch) then return end
+        drag = event
+        startPointer = Vector2.new(event.Position.X, event.Position.Y)
+        startCenter = centerInBounds()
+    end)
+    connections[#connections + 1] = inputService.InputChanged:Connect(function(event)
+        if not drag then return end
+        local isMouseDrag = drag.UserInputType == Enum.UserInputType.MouseButton1
+            and event.UserInputType == Enum.UserInputType.MouseMovement
+        if event ~= drag and not isMouseDrag then return end
+        local pointer = Vector2.new(event.Position.X, event.Position.Y)
+        keepOnScreen(startCenter + pointer - startPointer)
+    end)
+    connections[#connections + 1] = inputService.InputEnded:Connect(function(event)
+        if event == drag or (drag and event.UserInputType == Enum.UserInputType.MouseButton1
+            and drag.UserInputType == Enum.UserInputType.MouseButton1) then
+            drag = nil
+        end
+    end)
+    bounds:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+        if frame.Position.X.Scale == 0 then keepOnScreen(centerInBounds()) end
+    end)
     setOpen(true)
-    title.Activated:Connect(function() setOpen(false) end)
+    close.Activated:Connect(function() setOpen(false) end)
     reopen.Activated:Connect(function() setOpen(true) end)
     local status = row("TextLabel", content, UDim2.new(0, 0, 1, -29), "Loading modules...")
+    status.BackgroundTransparency = 1
+    status.TextColor3 = palette.muted
+    status.TextSize = 12
+    leftAlign(status, 0)
     gui.Parent = parent
-    input = game:GetService("UserInputService").InputBegan:Connect(function(key, handled)
+    connections[#connections + 1] = inputService.InputBegan:Connect(function(key, handled)
         if not handled and key.KeyCode == Enum.KeyCode.Delete then setOpen(not frame.Visible) end
     end)
     return function(modules, failure)
         if failure then
-            status.Position = UDim2.fromOffset(0, 36)
-            status.Size = UDim2.new(1, 0, 1, -36)
+            status.Position = UDim2.fromOffset(0, 52)
+            status.Size = UDim2.new(1, 0, 1, -52)
             status.TextWrapped = true
-            status.Text = tostring(failure)
+            status.TextYAlignment = Enum.TextYAlignment.Top
+            status.Text = "Could not load modules\n\n" .. tostring(failure)
             return
         end
 
-        local search = row("TextBox", content, UDim2.fromOffset(0, 36), "")
+        local search = row("TextBox", content, UDim2.fromOffset(0, 52), "")
+        search.Size = UDim2.new(1, -64, 0, 36)
         search.PlaceholderText = "Filter modules"
+        search.PlaceholderColor3 = palette.muted
         search.ClearTextOnFocus = false
+        leftAlign(search, 10)
+        local clear = row("TextButton", content, UDim2.new(1, -56, 0, 52), "Clear")
+        clear.Size = UDim2.fromOffset(56, 36)
+        clear.Activated:Connect(function() search.Text = "" end)
 
         local list = Instance.new("ScrollingFrame")
-        list.Position = UDim2.fromOffset(0, 72)
-        list.Size = UDim2.new(1, 0, 1, -144)
+        list.Position = UDim2.fromOffset(0, 100)
+        list.Size = UDim2.new(1, 0, 1, -176)
         list.BackgroundTransparency = 1
         list.BorderSizePixel = 0
         list.CanvasSize = UDim2.fromOffset(0, 0)
         list.AutomaticCanvasSize = Enum.AutomaticSize.Y
         list.ScrollingDirection = Enum.ScrollingDirection.Y
         list.ScrollBarThickness = 5
+        list.ScrollBarImageColor3 = palette.muted
         list.VerticalScrollBarInset = Enum.ScrollBarInset.Always
         list.Parent = content
         local layout = Instance.new("UIListLayout")
-        layout.Padding = UDim.new(0, 4)
+        layout.Padding = UDim.new(0, 6)
         layout.SortOrder = Enum.SortOrder.LayoutOrder
         layout.Parent = list
 
-        local buttons = {}
+        local buttons, indicators = {}, {}
         local empty = row("TextLabel", list, UDim2.fromOffset(0, 0), "No matching modules")
+        empty.BackgroundTransparency = 1
+        empty.TextColor3 = palette.muted
         local function refresh()
             local query = search.Text:lower():match("^%s*(.-)%s*$")
             local visible, enabled = 0, 0
             for _, name in ipairs(names) do
                 local feature = modules[name]
                 local button = buttons[name]
+                local indicator = indicators[name]
                 button.Visible = name:lower():find(query, 1, true) ~= nil
-                button.Text = name .. (feature.enabled and "    ON" or "    OFF")
+                indicator.Text = feature.enabled and "ON" or "OFF"
+                indicator.BackgroundColor3 = feature.enabled and palette.accent or palette.background
+                indicator.TextColor3 = feature.enabled and palette.accentInk or palette.muted
                 if button.Visible then visible = visible + 1 end
                 if feature.enabled then enabled = enabled + 1 end
             end
             empty.Visible = visible == 0
-            status.Text = string.format("%d shown  /  %d enabled  /  DEL", visible, enabled)
+            clear.Visible = search.Text ~= ""
+            status.Text = string.format("%d of %d shown  ·  %d enabled  ·  DEL", visible, #names, enabled)
         end
         for i, name in ipairs(names) do
             local feature = modules[name]
-            local button = row("TextButton", list, UDim2.fromOffset(0, 0), "")
+            local button = row("TextButton", list, UDim2.fromOffset(0, 0), name)
+            button.Size = UDim2.new(1, 0, 0, 40)
+            leftAlign(button, 12)
             button.LayoutOrder = i
             buttons[name] = button
+            local indicator = row("TextLabel", button, UDim2.new(1, -53, 0.5, -12), "")
+            indicator.Size = UDim2.fromOffset(45, 24)
+            indicator.TextSize = 11
+            indicator.Font = Enum.Font.GothamBold
+            indicators[name] = indicator
             button.Activated:Connect(function()
                 feature.enabled = not feature.enabled
                 refresh()
@@ -215,8 +324,7 @@ function M.getModule(name) return M.modules[name] end
 function M.isLoaded(name) return M.modules[name] ~= nil end
 
 function M.Destroy()
-    if input then input:Disconnect() input = nil end
-    if gui then gui:Destroy() gui = nil end
+    destroyPanel()
     local engine = M.modules.engine
     if not engine then return end
     for i = #names, 1, -1 do
