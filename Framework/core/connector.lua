@@ -12,7 +12,6 @@ function connector.new()
 	-- Register a module
 	function self:RegisterModule(moduleScript, moduleName)
 		print("[Connector] Registering module: " .. moduleName)
-		-- Module is already a script instance
 		return moduleScript
 	end
 	
@@ -30,6 +29,43 @@ function connector.new()
 	-- Get all registered modules
 	function self:GetAllModules()
 		return ModuleRegistry
+	end
+	
+	-- Get primary modules (player, aim, esp, combat, movement, world, positioning, inventory)
+	function self:getPrimaryModules()
+		return {
+			{ name = "Player", path = script.Parent:FindFirstChild("PlayerModule") },
+			{ name = "Aim", path = script.Parent:FindFirstChild("AimModule") },
+			{ name = "ESP", path = script.Parent:FindFirstChild("ESPModule") },
+			{ name = "Combat", path = script.Parent:FindFirstChild("CombatModule") },
+			{ name = "Movement", path = script.Parent:FindFirstChild("MovementModule") },
+			{ name = "World", path = script.Parent:FindFirstChild("WorldModule") },
+			{ name = "Positioning", path = script.Parent:FindFirstChild("PositioningModule") },
+			{ name = "Inventory", path = script.Parent:FindFirstChild("InventoryModule") }
+		}
+	end
+	
+	-- Get side modules (aim, esp, combat, movement, world, positioning, inventory)
+	function self:getSideModules()
+		return {
+			{ name = "SideAim", path = script.Parent:FindFirstChild("SideAimModule") },
+			{ name = "SideESP", path = script.Parent:FindFirstChild("SideESPModule") },
+			{ name = "SideCombat", path = script.Parent:FindFirstChild("SideCombatModule") },
+			{ name = "SideMovement", path = script.Parent:FindFirstChild("SideMovementModule") },
+			{ name = "SideWorld", path = script.Parent:FindFirstChild("SideWorldModule") },
+			{ name = "SidePositioning", path = script.Parent:FindFirstChild("SidePositioningModule") },
+			{ name = "SideInventory", path = script.Parent:FindFirstChild("SideInventoryModule") }
+		}
+	end
+	
+	-- Get QoL modules
+	function self:getQolModules()
+		return {
+			{ name = "QoL", path = script.Parent:FindFirstChild("QoLModule") },
+			{ name = "QoL2", path = script.Parent:FindFirstChild("QoL2Module") },
+			{ name = "QoL3", path = script.Parent:FindFirstChild("QoL3Module") },
+			{ name = "QoL4", path = script.Parent:FindFirstChild("QoL4Module") }
+		}
 	end
 	
 	-- Load all modules from registry
