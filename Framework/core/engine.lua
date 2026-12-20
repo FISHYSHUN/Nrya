@@ -21,7 +21,7 @@ function Engine.new()
 		print("[Engine] Initializing engine...")
 		
 		-- Load connector
-		local connectorScript = script.Parent:FindFirstChild("Connector")
+		local connectorScript = script.Parent:FindFirstChild("Connector") or script.Parent:FindFirstChild("Connector", 2)
 		if connectorScript then
 			local connector = require(connectorScript)
 			self.connector = connector:new()
@@ -37,69 +37,40 @@ function Engine.new()
 	function self:loadModules()
 		print("[Engine] Loading modules...")
 		
-		-- Player module
-		local playerScript = script.Parent:FindFirstChild("PlayerModule")
-		if playerScript then
-			local playerModule = require(playerScript)
-			self.modules.player = playerModule:new()
-			self.connector:RegisterModule(playerScript, "Player")
+		-- Helper to load a module from a path
+		local function loadModule(path, name)
+			local script = path:FindFirstChild(name)
+			if script then
+				local module = require(script)
+				self.modules[name] = module:new()
+				self.connector:RegisterModule(script, name)
+				print("[Engine] Loaded module: " .. name)
+			end
 		end
+		
+		-- Player module
+		loadModule(script.Parent, "PlayerModule")
 		
 		-- Aim module
-		local aimScript = script.Parent:FindFirstChild("AimModule")
-		if aimScript then
-			local aimModule = require(aimScript)
-			self.modules.aim = aimModule:new()
-			self.connector:RegisterModule(aimScript, "Aim")
-		end
+		loadModule(script.Parent, "AimModule")
 		
 		-- ESP module
-		local espScript = script.Parent:FindFirstChild("ESPModule")
-		if espScript then
-			local espModule = require(espScript)
-			self.modules.esp = espModule:new()
-			self.connector:RegisterModule(espScript, "ESP")
-		end
+		loadModule(script.Parent, "ESPModule")
 		
 		-- Combat module
-		local combatScript = script.Parent:FindFirstChild("CombatModule")
-		if combatScript then
-			local combatModule = require(combatScript)
-			self.modules.combat = combatModule:new()
-			self.connector:RegisterModule(combatScript, "Combat")
-		end
+		loadModule(script.Parent, "CombatModule")
 		
 		-- Movement module
-		local movementScript = script.Parent:FindFirstChild("MovementModule")
-		if movementScript then
-			local movementModule = require(movementScript)
-			self.modules.movement = movementModule:new()
-			self.connector:RegisterModule(movementScript, "Movement")
-		end
+		loadModule(script.Parent, "MovementModule")
 		
 		-- World module
-		local worldScript = script.Parent:FindFirstChild("WorldModule")
-		if worldScript then
-			local worldModule = require(worldScript)
-			self.modules.world = worldModule:new()
-			self.connector:RegisterModule(worldScript, "World")
-		end
+		loadModule(script.Parent, "WorldModule")
 		
 		-- Positioning module
-		local positioningScript = script.Parent:FindFirstChild("PositioningModule")
-		if positioningScript then
-			local positioningModule = require(positioningScript)
-			self.modules.positioning = positioningModule:new()
-			self.connector:RegisterModule(positioningScript, "Positioning")
-		end
+		loadModule(script.Parent, "PositioningModule")
 		
 		-- Inventory module
-		local inventoryScript = script.Parent:FindFirstChild("InventoryModule")
-		if inventoryScript then
-			local inventoryModule = require(inventoryScript)
-			self.modules.inventory = inventoryModule:new()
-			self.connector:RegisterModule(inventoryScript, "Inventory")
-		end
+		loadModule(script.Parent, "InventoryModule")
 		
 		-- Additional modules (for 36 total)
 		-- Primary modules (already included)

@@ -12,10 +12,8 @@ function connector.new()
 	-- Register a module
 	function self:RegisterModule(moduleScript, moduleName)
 		print("[Connector] Registering module: " .. moduleName)
-		local module = Instance.new("Script", moduleScript)
-		module.Name = moduleName
-		-- Module will be loaded by the engine
-		return module
+		-- Module is already a script instance
+		return moduleScript
 	end
 	
 	-- Get module by name
