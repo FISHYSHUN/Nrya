@@ -4,14 +4,16 @@
 local connector = {}
 connector.__index = connector
 
-local ModuleRegistry = {}
+
 
 function connector.new()
+	local ModuleRegistry = {}
 	local self = setmetatable({}, connector)
 	
 	-- Register a module
 	function self:RegisterModule(moduleScript, moduleName)
 		print("[Connector] Registering module: " .. moduleName)
+		ModuleRegistry[moduleName] = moduleScript
 		return moduleScript
 	end
 	

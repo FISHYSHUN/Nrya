@@ -24,7 +24,7 @@ local player = {
         autoUpdate = true
     },
     functions = {
-        getPlayerInfo = function() return {health = 100, armor = 100, weapons = {"sword", "bow"}, position = {0, 10, 0} end,
+        getPlayerInfo = function() return {health = 100, armor = 100, weapons = {"sword", "bow"}, position = {0, 10, 0}} end,
         setPlayerControl = function(control) end
     }
 }
