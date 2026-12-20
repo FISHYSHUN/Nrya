@@ -1,0 +1,28 @@
+{
+  "name": "NryaPractice",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "PracticeFeatures": { "$path": "StudioFeatures/PracticeFeatures.server.lua" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Start": { "$path": "StudioFeatures/Start.client.lua" },
+        "Loader": {
+          "$path": "loader.lua",
+          "PracticeMenu": { "$path": "StudioFeatures/PracticeMenu.lua" }
+        }
+      }
+    },
+    "Workspace": {
+      "PracticeBlock": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Position": [0, 4, -24],
+          "Size": [5, 5, 2]
+        }
+      }
+    }
+  }
+}

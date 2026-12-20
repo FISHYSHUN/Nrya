@@ -1,4 +1,9 @@
 -- Require this ModuleScript beside Framework, or run from the checkout root.
+if script and game:GetService("RunService"):IsStudio() then
+    local practiceMenu = assert(script:FindFirstChild("PracticeMenu"), "PracticeMenu ModuleScript is missing")
+    return require(practiceMenu)
+end
+
 local M = { modules = {} }
 local names = { "Player", "Aim", "ESP", "Combat", "Movement", "Positioning", "Inventory", "World" }
 local root = script and script.Parent and script.Parent:FindFirstChild("Framework")
